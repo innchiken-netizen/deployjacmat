@@ -71,6 +71,8 @@ function createDrawerMarkup() {
 
 export function openCartDrawer() {
   if (!drawerEl) initCartDrawer();
+  cartState.refresh();
+  renderDrawerItems();
   drawerEl.classList.add("is-active");
   overlayEl.classList.add("is-active");
   document.body.classList.add("scroll-locked");
