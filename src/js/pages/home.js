@@ -174,8 +174,8 @@ function renderFeaturedDrops() {
       if (hasProductVariants(product)) {
         openVariantModal(product);
       } else {
-        cartState.addToCart(product);
-        showToast(`Ajouté au panier : ${product.name}`);
+        if(!cartState.addToCart(product)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
+        showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté au panier : ${product.name}`);
         openCartDrawer();
       }
     });
