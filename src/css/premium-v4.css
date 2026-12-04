@@ -188,3 +188,8 @@ body[data-page] :is(button,a,input,select):focus-visible { outline:2px solid #44
  .home-editorial-body .fullscreen-hero {min-height:480px;padding-top:92px;padding-bottom:100px}
  .fullscreen-hero-container {max-width:580px;margin-inline:auto}
 }
+
+/* Mandatory variant selection */
+.required-variant-hint {font-size:13px;color:var(--jm-ink);font-weight:600;line-height:1.4;margin:0 0 8px;}
+.required-variant-hint[hidden] {display:none;}
+#modal-add-btn:disabled {opacity:.42;cursor:not-allowed;pointer-events:none;}

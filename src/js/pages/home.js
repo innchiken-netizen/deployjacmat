@@ -151,7 +151,7 @@ function renderFeaturedDrops() {
               product.soldOut
                 ? ""
                 : `<button type="button" class="editorial-mobile-add-btn quick-add-btn" data-product-id="${escapeHtml(product.id || product.slug || product.name)}">
-                    ${needsVariantModal ? "Choisir la taille" : "Ajouter au panier"}
+                    ${needsVariantModal ? "Choisir les options" : "Ajouter au panier"}
                   </button>`
             }
           </div>
