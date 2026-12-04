@@ -304,9 +304,9 @@ export async function initProductPage() {
   // Add to cart button
   document.getElementById("product-add-cart-btn")?.addEventListener("click", () => {
     const missing = Object.entries(product.variants || {}).find(([name, values]) => Array.isArray(values) && values.length > 0 && !selectedVariants[name]);
-    if(missing){showToast("Sélectionnez une option : "+missing[0]);const group=[...root.querySelectorAll(".variant-chips-container")].find(g=>g.dataset.variantName===missing[0]);group?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});group?.querySelector("button")?.focus({preventScroll:true});return;}
-    cartState.addToCart(product, selectedVariants, quantity);
-    showToast(`Ajouté : ${product.name} (x${quantity})`);
+    if(missing){openVariantModal(product, { selections: selectedVariants, quantity });return;}
+    if(!cartState.addToCart(product, selectedVariants, quantity)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
+    showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté : ${product.name} (x${quantity})`);
     openCartDrawer();
   });
 
