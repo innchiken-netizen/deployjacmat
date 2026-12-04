@@ -3,7 +3,7 @@
  */
 
 import { initAdminLayout, showAdminToast } from "./admin-layout.js";
-import { saveStatusOverride, saveDeletedProductId, applyLocalStoreSync } from "../store-sync.js";
+import { getCreatedProducts, getStatusOverrides, getDeletedProductIds } from "../store-sync.js";
 import { escapeHtml, sanitizeImageUrl } from "../utils/sanitize.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -47,7 +47,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const res = await fetch("/api/admin/products?v=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("Erreur de chargement");
       const fetched = await res.json();
-      allProducts = applyLocalStoreSync(fetched);
+      if(!Array.isArray(fetched)) throw new Error("Catalogue invalide");
+      allProducts = fetched;
       renderFilteredProducts();
     } catch (err) {
       tableBody.innerHTML = `
@@ -217,27 +218,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         const current = btn.dataset.current;
         const newStatus = current === "published" ? "draft" : "published";
 
-        const item = allProducts.find((p) => p.id === id || p.slug === id);
-        saveStatusOverride(id, newStatus);
-        if (item && item.slug) saveStatusOverride(item.slug, newStatus);
-        if (item) item.status = newStatus;
-        renderFilteredProducts();
-
+        btn.disabled=true;
         try {
-          const res = await fetch("/api/admin/products", {
-            method: "PUT",
-            keepalive: true,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...(item || {}), id, status: newStatus })
-          });
-          if (res.ok) {
-            showAdminToast(`Produit ${newStatus === "published" ? "publié sur la boutique" : "masqué de la boutique"}`);
-          } else {
-            showAdminToast("Attention : synchronisation serveur incomplète", "error");
-          }
-        } catch {
-          showAdminToast("Produit mis à jour localement (hors-ligne)", "error");
-        }
+          const res=await fetch("/api/admin/products",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status:newStatus})});
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok||!data.success) throw new Error(data.error||"Publication non enregistrée.");
+          showAdminToast(newStatus==="published"?"Produit publié sur la boutique":"Produit masqué de la boutique");
+          await loadProducts();
+        } catch(error) {
+          showAdminToast(error.message||"Modification non enregistrée.","error");
+        } finally {btn.disabled=false;}
       });
     });
 
@@ -278,25 +268,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const targetId = productToDelete.id;
     const targetName = productToDelete.name;
-    const targetItem = allProducts.find((p) => p.id === targetId || p.slug === targetId);
-
-    saveDeletedProductId(targetId);
-    if (targetItem && targetItem.slug) saveDeletedProductId(targetItem.slug);
-
-    allProducts = allProducts.filter((p) => p.id !== targetId && p.slug !== targetId);
-    deleteModal.classList.remove("is-open");
-    renderFilteredProducts();
-
     try {
-      await fetch(`/api/admin/products?id=${encodeURIComponent(targetId)}`, {
-        method: "DELETE",
-        keepalive: true
-      });
+      const res=await fetch(`/api/admin/products?id=${encodeURIComponent(targetId)}`,{method:"DELETE"});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data.success) throw new Error(data.error||"Suppression non enregistrée.");
       showAdminToast(`Le produit « ${targetName} » a été supprimé`);
-    } catch {
-      showAdminToast(`Le produit « ${targetName} » a été supprimé localement`);
+      deleteModal.classList.remove("is-open");
+      await loadProducts();
+    }catch(error){
+      showAdminToast(error.message||"Suppression non enregistrée.","error");
     }
-
     confirmDeleteBtn.disabled = false;
     confirmDeleteBtn.textContent = "Supprimer définitivement";
     productToDelete = null;
@@ -307,6 +288,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   categoryFilter.addEventListener("change", renderFilteredProducts);
   statusFilter.addEventListener("change", renderFilteredProducts);
 
+  // Preserve recoverable edits on this device without publishing stale data.
+  const recovered=getCreatedProducts();
+  if(recovered.length){
+    const btn=document.createElement("button");
+    btn.type="button";btn.className="admin-btn admin-btn-secondary";
+    btn.textContent="Exporter les anciennes sauvegardes locales ("+recovered.length+")";
+    btn.addEventListener("click",()=>{
+      const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),products:recovered,localStatusOverrides:getStatusOverrides(),localDeletedIds:getDeletedProductIds()},null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);const a=document.createElement("a");
+      a.href=url;a.download="jacmat-recuperation-locale.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    searchInput?.parentElement?.parentElement?.append(btn);
+  }
   // Initial Load
   loadProducts();
 });
