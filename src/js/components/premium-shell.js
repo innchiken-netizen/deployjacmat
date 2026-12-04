@@ -120,7 +120,7 @@ function enhanceProduct(){
  const label=document.createElement("small");label.textContent="Prix";priceBox.append(label);
  const value=document.createElement("span");value.textContent=price.lastChild?.textContent?.trim()||price.textContent.trim();priceBox.append(value);
  const b=document.createElement("button");b.type="button";b.innerHTML=jmIcon("bag");b.append(document.createTextNode(original.textContent.trim()));
- b.addEventListener("click",()=>original.click());bar.append(priceBox,b);document.body.append(bar);document.body.classList.add("jm-has-purchase");
+ b.addEventListener("click",()=>{const target=document.getElementById("product-add-cart-btn");if(target)target.click();});bar.append(priceBox,b);document.body.append(bar);document.body.classList.add("jm-has-purchase");
  }
  refreshFavorites();
 }
