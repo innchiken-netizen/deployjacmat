@@ -5,6 +5,7 @@
 import { escapeHtml } from "../utils/sanitize.js";
 
 let currentAdminEmail = "";
+let currentAdminRole = "";
 
 /**
  * Show a clean toast notification in the admin interface
@@ -56,6 +57,8 @@ export async function initAdminLayout(activePageKey = "dashboard") {
     }
     const data = await res.json();
     currentAdminEmail = data.email || "admin@jacmat.store";
+    currentAdminRole = data.role;
+    if(activePageKey==="settings" && currentAdminRole!=="owner"){window.location.replace("/admin");return false;}
   } catch (err) {
     window.location.replace("/admin/login");
     return false;
@@ -141,7 +144,7 @@ export async function initAdminLayout(activePageKey = "dashboard") {
             ${escapeHtml(currentAdminEmail.charAt(0).toUpperCase())}
           </div>
           <div class="admin-user-info">
-            <div class="admin-user-role">Propriétaire</div>
+            <div class="admin-user-role">${currentAdminRole==="owner"?"Super Admin":"Administrateur"}</div>
             <div class="admin-user-email" title="${escapeHtml(currentAdminEmail)}">${escapeHtml(currentAdminEmail)}</div>
           </div>
         </div>
@@ -157,6 +160,7 @@ export async function initAdminLayout(activePageKey = "dashboard") {
       </div>
     `;
 
+    if(currentAdminRole!=="owner")sidebarContainer.querySelector('a[href="/admin/settings"]')?.closest("li")?.remove();
     // Hook logout button
     const logoutBtn = document.getElementById("admin-logout-btn");
     if (logoutBtn) {
