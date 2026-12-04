@@ -7,7 +7,7 @@
  * - Cache busting & stale cookie cleanup
  */
 
-export const JACMAT_VERSION = "2.2.0";
+export const JACMAT_VERSION = "2.2.1";
 
 const STORAGE_KEY_OVERRIDES = "jacmat_status_overrides_v2";
 const STORAGE_KEY_NEW_PRODS = "jacmat_created_products_v2";
@@ -196,7 +196,7 @@ export async function initVersionCheck() {
       if (res.ok) {
         const info = await res.json();
         const lastCatalog = localStorage.getItem(STORAGE_KEY_VERSION);
-        if (info.catalogVersion && lastCatalog && Number(info.catalogVersion) > Number(lastCatalog)) {
+        if (info.catalogVersion && String(info.catalogVersion) !== lastCatalog) {
           localStorage.setItem(STORAGE_KEY_VERSION, String(info.catalogVersion));
           window.dispatchEvent(new CustomEvent("jacmat:catalog-changed", { detail: info }));
         }
