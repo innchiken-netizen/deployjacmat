@@ -1,4 +1,6 @@
 import "../css/main.css";
+import "../css/premium-v4.css";
+import { initPremiumShell } from "./components/premium-shell.js";
 import { initHeader } from "./components/header.js";
 import { initCartDrawer } from "./components/cart-drawer.js";
 import { initHomePage } from "./pages/home.js";
@@ -14,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Initialize Global UI Components
   initHeader();
   initCartDrawer();
+  initPremiumShell();
 
   // Page-specific initialization
   const page = document.body.dataset.page;

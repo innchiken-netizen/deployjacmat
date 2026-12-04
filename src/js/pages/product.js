@@ -41,7 +41,7 @@ export async function initProductPage() {
   if (product.variants) {
     Object.entries(product.variants).forEach(([name, values]) => {
       if (values && values.length > 0) {
-        selectedVariants[name] = values[0];
+        if (values.length === 1) selectedVariants[name] = values[0];
       }
     });
   }
@@ -123,7 +123,7 @@ export async function initProductPage() {
                       <div class="variant-control-group">
                         <div class="variant-label-row">
                           <span>${escapeHtml(variantName)}</span>
-                          <span class="variant-selected-value" data-variant-label="${escapeHtml(variantName)}" id="val-idx-${vIdx}">${escapeHtml(selectedVariants[variantName])}</span>
+                          <span class="variant-selected-value" data-variant-label="${escapeHtml(variantName)}" id="val-idx-${vIdx}">${escapeHtml(selectedVariants[variantName] || "Choisir")}</span>
                         </div>
                         <div class="variant-chips-container" data-variant-name="${escapeHtml(variantName)}" data-variant-idx="${vIdx}">
                           ${(Array.isArray(values) ? values : [])
@@ -303,8 +303,10 @@ export async function initProductPage() {
 
   // Add to cart button
   document.getElementById("product-add-cart-btn")?.addEventListener("click", () => {
-    cartState.addToCart(product, selectedVariants, quantity);
-    showToast(`Ajouté : ${product.name} (x${quantity})`);
+    const missing = Object.entries(product.variants || {}).find(([name, values]) => Array.isArray(values) && values.length > 0 && !selectedVariants[name]);
+    if(missing){openVariantModal(product, { selections: selectedVariants, quantity });return;}
+    if(!cartState.addToCart(product, selectedVariants, quantity)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
+    showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté : ${product.name} (x${quantity})`);
     openCartDrawer();
   });
 

@@ -1,4 +1,5 @@
 import { fetchProducts, formatPrice, getEffectivePrice, hasProductVariants, getProductCategory, getProductCategoryLabel, normalizeText, slugify } from "../api.js";
+import { readFavorites, jmIcon } from "../components/premium-shell.js";
 import { cartState } from "../state.js";
 import { openVariantModal } from "../components/variant-modal.js";
 import { showToast } from "../components/toast.js";
@@ -14,7 +15,9 @@ export async function initShopPage() {
   const urlParams = new URLSearchParams(window.location.search);
   let activeSearch = urlParams.get("q") || "";
   let activeCategory = urlParams.get("category") || "all";
-  let activeSort = "featured";
+  const favoritesView = urlParams.get("view") === "favorites";
+  let activeSort = urlParams.get("sort") || "featured";
+  if (sortSelect) sortSelect.value = activeSort;
 
   if (searchInput) searchInput.value = activeSearch;
 
@@ -73,8 +76,13 @@ export async function initShopPage() {
     if (!container) return;
 
     const query = normalizeText(activeSearch);
+    const params = new URLSearchParams(location.search);
+    for (const [key,value,defaultValue] of [["q",activeSearch,""],["category",activeCategory,"all"],["sort",activeSort,"featured"]]) { if(value!==defaultValue)params.set(key,value);else params.delete(key); }
+    history.replaceState(history.state,"",location.pathname+(params.size?"?"+params.toString():""));
+    const favorites=readFavorites();
 
     let filtered = products.filter((product) => {
+      if(favoritesView && !favorites.has(product.slug || slugify(product.name)) && !favorites.has(product.id)) return false;
       // Exclude masked / draft items
       if (product.status && product.status === "draft") return false;
 
@@ -103,6 +111,7 @@ export async function initShopPage() {
     }
 
     if (filtered.length === 0) {
+      if(favoritesView && favorites.size===0){container.innerHTML=`<div class="jm-fav-empty">${jmIcon("heart")}<h2>Vos pièces préférées</h2><p>Gardez vos favoris à portée de main.</p><a class="btn btn-primary" href="/shop">Explorer la boutique</a></div>`;return;}
       const safeTerm = escapeHtml(activeSearch || activeCategory);
       container.innerHTML = `
         <div class="catalog-empty-state" style="grid-column: 1/-1;">
@@ -143,7 +152,7 @@ export async function initShopPage() {
         } else if (product.preOrder) {
           badgeHtml = `<span class="badge badge-preorder">Pre-Order</span>`;
         } else {
-          badgeHtml = `<span class="badge badge-drop">Drop</span>`;
+          badgeHtml = "";
         }
 
         const priceHtml = hasSale
@@ -196,8 +205,8 @@ export async function initShopPage() {
         if (hasProductVariants(product)) {
           openVariantModal(product);
         } else {
-          cartState.addToCart(product);
-          showToast(`Ajouté au panier : ${product.name}`);
+          if(!cartState.addToCart(product)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
+          showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté au panier : ${product.name}`);
           openCartDrawer();
         }
       });
@@ -220,6 +229,11 @@ export async function initShopPage() {
     });
   }
 
+  if(favoritesView) {
+    if(window.__jmFavoriteFilter) window.removeEventListener("jacmat:favorites-changed",window.__jmFavoriteFilter);
+    window.__jmFavoriteFilter=applyFilters;
+    window.addEventListener("jacmat:favorites-changed",applyFilters);
+  }
   // Initial display
   applyFilters();
 }
