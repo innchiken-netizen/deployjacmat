@@ -22,6 +22,7 @@ export async function initShopPage() {
   if (searchInput) searchInput.value = activeSearch;
 
   const products = await fetchProducts();
+  if(!products){if(container)container.innerHTML=`<div class="catalog-empty-state"><h3>Catalogue temporairement indisponible</h3><p>Veuillez réessayer dans un instant.</p><button type="button" class="btn btn-primary" id="catalog-retry">Réessayer</button></div>`;document.getElementById("catalog-retry")?.addEventListener("click",()=>location.reload());if(countLabel)countLabel.textContent="—";return;}
 
   // Dynamically load categories
   let categories = [
