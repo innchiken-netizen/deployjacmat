@@ -7,7 +7,7 @@ import { escapeHtml, sanitizeImageUrl } from "../utils/sanitize.js";
 let modalOverlay = null;
 let keydownBound = false;
 
-export function openVariantModal(product) {
+export function openVariantModal(product, initial = {}) {
   if (!modalOverlay) {
     modalOverlay = document.createElement("div");
     modalOverlay.id = "variant-modal-overlay";
@@ -24,7 +24,7 @@ export function openVariantModal(product) {
     });
   }
 
-  const selectedVariants = {};
+  const selectedVariants = {...(initial.selections || {})};
   // Default select the first option for each variant
   if (product.variants) {
     Object.entries(product.variants).forEach(([name, values]) => {
@@ -34,7 +34,7 @@ export function openVariantModal(product) {
     });
   }
 
-  let quantity = 1;
+  let quantity = Math.min(10, Math.max(1, Math.trunc(Number(initial.quantity)||1)));
   const safeName = escapeHtml(product.name);
   const safeImg = sanitizeImageUrl(product.images?.[0]);
   const effectivePrice = getEffectivePrice(product);
@@ -69,7 +69,7 @@ export function openVariantModal(product) {
             ? Object.entries(product.variants)
                 .map(([variantName, values], idx) => `
                   <div class="variant-group">
-                    <div class="variant-group-label">${escapeHtml(variantName)} : <span data-variant-idx="${idx}" style="color: var(--color-ink);">${escapeHtml(selectedVariants[variantName] || "")}</span></div>
+                    <div class="variant-group-label">${escapeHtml(variantName)} : <span data-variant-idx="${idx}" style="color: var(--color-ink);">${escapeHtml(selectedVariants[variantName] || "À choisir")}</span></div>
                     <div class="variant-chips-container" data-variant-name="${escapeHtml(variantName)}" data-variant-idx="${idx}">
                       ${values
                         .map((val) => `
@@ -89,7 +89,7 @@ export function openVariantModal(product) {
           <div class="variant-group-label">Quantité</div>
           <div class="quantity-stepper">
             <button type="button" id="modal-qty-minus">-</button>
-            <input type="text" id="modal-qty-input" value="1" readonly>
+            <input type="text" id="modal-qty-input" value="${quantity}" readonly>
             <button type="button" id="modal-qty-plus">+</button>
           </div>
         </div>
@@ -116,9 +116,9 @@ export function openVariantModal(product) {
   };
 
   modalOverlay.querySelector("#modal-close-btn")?.addEventListener("click", closeModal);
-  modalOverlay.addEventListener("click", (e) => {
+  modalOverlay.onclick = (e) => {
     if (e.target === modalOverlay) closeModal();
-  });
+  };
 
   // Variant chip selections
   modalOverlay.querySelectorAll(".variant-chips-container").forEach((container) => {
@@ -161,9 +161,9 @@ export function openVariantModal(product) {
   modalOverlay.querySelector("#modal-add-btn")?.addEventListener("click", () => {
     const missing=Object.entries(product.variants||{}).find(([name,values])=>Array.isArray(values)&&values.length>0&&!selectedVariants[name]);
     if(missing){showToast("Sélectionnez une option : "+missing[0]);[...modalOverlay.querySelectorAll(".variant-chips-container")].find(g=>g.dataset.variantName===missing[0])?.querySelector("button")?.focus();return;}
-    cartState.addToCart(product, selectedVariants, quantity);
+    if(!cartState.addToCart(product, selectedVariants, quantity)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
     closeModal();
-    showToast(`Ajouté au panier : ${product.name} (x${quantity})`);
+    showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté au panier : ${product.name} (x${quantity})`);
     openCartDrawer();
   });
 }
