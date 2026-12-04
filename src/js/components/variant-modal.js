@@ -29,7 +29,7 @@ export function openVariantModal(product) {
   if (product.variants) {
     Object.entries(product.variants).forEach(([name, values]) => {
       if (values && values.length > 0) {
-        selectedVariants[name] = values[0];
+        if (values.length === 1) selectedVariants[name] = values[0];
       }
     });
   }
@@ -159,6 +159,8 @@ export function openVariantModal(product) {
 
   // Add to cart button
   modalOverlay.querySelector("#modal-add-btn")?.addEventListener("click", () => {
+    const missing=Object.entries(product.variants||{}).find(([name,values])=>Array.isArray(values)&&values.length>0&&!selectedVariants[name]);
+    if(missing){showToast("Sélectionnez une option : "+missing[0]);[...modalOverlay.querySelectorAll(".variant-chips-container")].find(g=>g.dataset.variantName===missing[0])?.querySelector("button")?.focus();return;}
     cartState.addToCart(product, selectedVariants, quantity);
     closeModal();
     showToast(`Ajouté au panier : ${product.name} (x${quantity})`);
