@@ -11,7 +11,7 @@ let activeHomeFilter = "all";
 
 export async function initHomePage() {
   setupIntersectionObserver();
-  setupMarketingPopup();
+  // V4: no unrelated marketing interruption during shopping.
   setupHomeCategoryTabs();
   await loadFeaturedDrops();
 }
@@ -107,7 +107,7 @@ function renderFeaturedDrops() {
       } else if (product.preOrder) {
         badgeHtml = `<span class="badge badge-preorder">Pré-commande</span>`;
       } else {
-        badgeHtml = `<span class="badge badge-drop">Nouveau Drop</span>`;
+        badgeHtml = "";
       }
 
       const priceHtml = hasSale
