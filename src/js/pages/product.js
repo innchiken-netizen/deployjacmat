@@ -38,13 +38,7 @@ export async function initProductPage() {
   let quantity = 1;
   const selectedVariants = {};
 
-  if (product.variants) {
-    Object.entries(product.variants).forEach(([name, values]) => {
-      if (values && values.length > 0) {
-        if (values.length === 1) selectedVariants[name] = values[0];
-      }
-    });
-  }
+  // No automatic selection: every defined option must be explicitly chosen.
 
   const safeName = escapeHtml(product.name);
   const safeCategory = escapeHtml(getProductCategoryLabel(product));
@@ -117,7 +111,7 @@ export async function initProductPage() {
           product.variants
             ? `
               <div class="product-variants-section">
-                ${Object.entries(product.variants)
+                ${Object.entries(product.variants).filter(([, values]) => Array.isArray(values) && values.length > 0)
                   .map(
                     ([variantName, values], vIdx) => `
                       <div class="variant-control-group">
@@ -129,7 +123,7 @@ export async function initProductPage() {
                           ${(Array.isArray(values) ? values : [])
                             .map(
                               (val) => `
-                                <button type="button" class="variant-chip ${selectedVariants[variantName] === val ? "is-selected" : ""}" data-val="${escapeHtml(val)}">
+                                <button type="button" class="variant-chip ${String(selectedVariants[variantName] ?? "") === String(val) ? "is-selected" : ""}" aria-pressed="${String(selectedVariants[variantName] ?? "") === String(val)}" data-val="${escapeHtml(val)}">
                                   ${escapeHtml(val)}
                                 </button>
                               `
@@ -270,8 +264,9 @@ export async function initProductPage() {
     const variantIdx = container.dataset.variantIdx;
     container.querySelectorAll(".variant-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        container.querySelectorAll(".variant-chip").forEach((c) => c.classList.remove("is-selected"));
+        container.querySelectorAll(".variant-chip").forEach((c) => { c.classList.remove("is-selected"); c.setAttribute("aria-pressed","false"); });
         chip.classList.add("is-selected");
+        chip.setAttribute("aria-pressed","true");
         const val = chip.dataset.val;
         selectedVariants[variantName] = val;
 
@@ -303,7 +298,7 @@ export async function initProductPage() {
 
   // Add to cart button
   document.getElementById("product-add-cart-btn")?.addEventListener("click", () => {
-    const missing = Object.entries(product.variants || {}).find(([name, values]) => Array.isArray(values) && values.length > 0 && !selectedVariants[name]);
+    const missing = Object.entries(product.variants || {}).find(([name, values]) => Array.isArray(values) && values.length > 0 && !values.some(v => String(v) === String(selectedVariants[name])));
     if(missing){openVariantModal(product, { selections: selectedVariants, quantity });return;}
     if(!cartState.addToCart(product, selectedVariants, quantity)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
     showToast(cartState.persistence === "memory" ? "Article ajouté pour cette page uniquement : stockage du navigateur indisponible." : `Ajouté : ${product.name} (x${quantity})`);
