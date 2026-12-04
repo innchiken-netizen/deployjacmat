@@ -31,12 +31,7 @@ export function hasProductVariants(product) {
   if (!product) return false;
   if (product.isVariable) return true;
   if (product.variants && typeof product.variants === "object") {
-    return Object.values(product.variants).some((vals) => {
-      if (!Array.isArray(vals) || vals.length === 0) return false;
-      if (vals.length > 1) return true;
-      const single = String(vals[0] || "").trim().toLowerCase();
-      return single !== "unique" && single !== "tu" && single !== "taille unique";
-    });
+    return Object.values(product.variants).some(vals => Array.isArray(vals) && vals.length > 0);
   }
   return false;
 }
