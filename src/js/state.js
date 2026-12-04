@@ -57,8 +57,7 @@ export class CartState {
   const selections={...variants};
   for(const [name,values] of Object.entries(product.variants||{})){
    if(!Array.isArray(values)||values.length===0)continue;
-   if(values.length===1&&selections[name]==null)selections[name]=values[0];
-   if(!values.some(v=>String(v)===String(selections[name])))return null;
+   if(!Object.hasOwn(selections,name)||selections[name]==null||String(selections[name]).trim()===""||!values.some(v=>String(v)===String(selections[name])))return null;
    selections[name]=String(selections[name]);
   }
   const price=Number(product.price);
