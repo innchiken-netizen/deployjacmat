@@ -7,7 +7,6 @@
  */
 
 import { initAdminLayout, showAdminToast } from "./admin-layout.js";
-import { saveCreatedProduct, saveStatusOverride } from "../store-sync.js";
 import { escapeHtml, sanitizeImageUrl } from "../utils/sanitize.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -457,17 +456,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const resData = await saveRes.json().catch(() => ({}));
 
-      if (saveRes.ok && resData.success) {
+      if (saveRes.ok && resData.success && resData.product?.id) {
         showAdminToast(isEditMode ? "Produit mis à jour avec succès !" : "Nouveau produit créé avec succès !");
-        const savedProduct = resData.product || payload;
-        if (!savedProduct.id) {
-          savedProduct.id = productId || `prod_${savedProduct.slug || Date.now()}`;
-        }
-        saveCreatedProduct(savedProduct);
-        if (savedProduct.status) {
-          saveStatusOverride(savedProduct.id, savedProduct.status);
-          if (savedProduct.slug) saveStatusOverride(savedProduct.slug, savedProduct.status);
-        }
         setTimeout(() => {
           window.location.replace("/admin/products");
         }, 600);

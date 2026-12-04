@@ -6,12 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run test:cart && vite build",
+    "build": "npm run test:cart && npm run test:catalog && vite build",
     "preview": "vite preview",
     "test": "node scripts/test-admin-api.js",
     "admin:hash-password": "node scripts/hash-password.js",
     "db:seed": "node scripts/seed.js",
-    "test:cart": "node --test scripts/test-cart-state.js"
+    "test:cart": "node --test scripts/test-cart-state.js",
+    "test:catalog": "node --test scripts/test-durable-catalog.js"
   },
   "devDependencies": {
     "vite": "^6.2.0"

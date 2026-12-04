@@ -1,5 +1,4 @@
 import { CONFIG } from "./config.js";
-import { applyLocalStoreSync } from "./store-sync.js";
 import { sanitizeImageUrl } from "./utils/sanitize.js";
 
 /**
@@ -41,39 +40,11 @@ export function hasProductVariants(product) {
  */
 export async function fetchProducts(options = {}) {
   try {
-    let data = null;
-    try {
-      const res = await fetch(`${CONFIG.PRODUCTS_URL}?v=${Date.now()}`, {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" }
-      });
-      if (res.ok) {
-        const parsed = await res.json();
-        if (Array.isArray(parsed)) {
-          data = parsed;
-        }
-      }
-    } catch {
-      // Fallback to static products.json only if API request failed
-    }
-
-    if (data === null) {
-      const fallbackRes = await fetch(`/products.json?v=${Date.now()}`, { cache: "no-store" });
-      if (fallbackRes.ok) {
-        const fallbackParsed = await fallbackRes.json();
-        if (Array.isArray(fallbackParsed)) {
-          data = fallbackParsed;
-        }
-      }
-    }
-
-    if (!Array.isArray(data)) {
-      data = [];
-    }
-
-    // Apply live store synchronization (status overrides, newly created pieces, deleted items)
-    data = applyLocalStoreSync(data);
-
+    const res = await fetch(`${CONFIG.PRODUCTS_URL}?v=${Date.now()}`, {cache:"no-store"});
+    if(!res.ok) throw new Error("Catalogue temporairement indisponible.");
+    const data=await res.json();
+    if(!Array.isArray(data)) throw new Error("Catalogue invalide.");
+    // The server is authoritative. Never merge obsolete browser edits or bundled JSON.
     // Normalize all image paths with leading slash
     data.forEach((p) => {
       if (Array.isArray(p.images) && p.images.length > 0) {
@@ -89,11 +60,11 @@ export async function fetchProducts(options = {}) {
     }
 
     // Strict filter: Exclude any masked / draft piece
-    const publishedProducts = data.filter((p) => p.status !== "draft");
+    const publishedProducts = data.filter((p) => p.status === "published");
     return publishedProducts;
   } catch (error) {
     console.error("Failed to load products", error);
-    return [];
+    return null;
   }
 }
 

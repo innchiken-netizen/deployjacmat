@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+process.env.VERCEL="1";
+process.env.VERCEL_ENV="production";
+for(const key of ["DATABASE_URL","POSTGRES_URL","POSTGRES_PRISMA_URL"])delete process.env[key];
+const store=await import("../lib/products-store.js");
+const {fetchProducts}=await import("../src/js/api.js");
+const candidate={name:"Storage guard test",price:10,category:"tops",variants:{Taille:["M"]},images:["/logo.png"]};
+test("hosted read-only snapshot preserves the existing catalog",async()=>{assert.equal(store.catalogStorageMode(),"snapshot-read-only");const products=await store.getPublishedProducts();assert.ok(products.length>0);assert.ok(products.every(p=>p.status==="published"));});
+test("hosted product writes without a database must fail",async()=>{const before=await store.getPublishedProducts();for(const fn of [()=>store.createProduct(candidate),()=>store.updateProduct(before[0].id,{price:5}),()=>store.deleteProduct(before[0].id)])await assert.rejects(fn,{code:"CATALOG_STORAGE_UNAVAILABLE"});assert.deepEqual(await store.getPublishedProducts(),before);});
+test("hosted category, settings and restore writes are also blocked",async()=>{const cats=await store.getCategories();for(const fn of [()=>store.createCategory({name:"test"}),()=>store.deleteCategory(cats[0].id),()=>store.updateStoreSettings({storeName:"test"}),()=>store.importStoreData({products:[candidate]})])await assert.rejects(fn,{code:"CATALOG_STORAGE_UNAVAILABLE"});});
+test("public fetch never substitutes an obsolete static catalog",async()=>{const old=globalThis.fetch;let calls=0;try{globalThis.fetch=async()=>{calls++;return {ok:false,status:503}};assert.equal(await fetchProducts(),null);assert.equal(calls,1)}finally{globalThis.fetch=old}});
+test("public fetch trusts only server published products, not browser overrides",async()=>{const old=globalThis.fetch;try{globalThis.fetch=async()=>({ok:true,json:async()=>[{id:"p",name:"Published",status:"published",images:[]},{id:"d",status:"draft"},{id:"a",status:"archived"}]});const products=await fetchProducts();assert.deepEqual(products.map(p=>p.id),["p"]);}finally{globalThis.fetch=old}});
