@@ -41,7 +41,7 @@ export async function initProductPage() {
   if (product.variants) {
     Object.entries(product.variants).forEach(([name, values]) => {
       if (values && values.length > 0) {
-        selectedVariants[name] = values[0];
+        if (values.length === 1) selectedVariants[name] = values[0];
       }
     });
   }
@@ -123,7 +123,7 @@ export async function initProductPage() {
                       <div class="variant-control-group">
                         <div class="variant-label-row">
                           <span>${escapeHtml(variantName)}</span>
-                          <span class="variant-selected-value" data-variant-label="${escapeHtml(variantName)}" id="val-idx-${vIdx}">${escapeHtml(selectedVariants[variantName])}</span>
+                          <span class="variant-selected-value" data-variant-label="${escapeHtml(variantName)}" id="val-idx-${vIdx}">${escapeHtml(selectedVariants[variantName] || "Choisir")}</span>
                         </div>
                         <div class="variant-chips-container" data-variant-name="${escapeHtml(variantName)}" data-variant-idx="${vIdx}">
                           ${(Array.isArray(values) ? values : [])
@@ -303,6 +303,8 @@ export async function initProductPage() {
 
   // Add to cart button
   document.getElementById("product-add-cart-btn")?.addEventListener("click", () => {
+    const missing = Object.entries(product.variants || {}).find(([name, values]) => Array.isArray(values) && values.length > 0 && !selectedVariants[name]);
+    if(missing){showToast("Sélectionnez une option : "+missing[0]);const group=[...root.querySelectorAll(".variant-chips-container")].find(g=>g.dataset.variantName===missing[0]);group?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});group?.querySelector("button")?.focus({preventScroll:true});return;}
     cartState.addToCart(product, selectedVariants, quantity);
     showToast(`Ajouté : ${product.name} (x${quantity})`);
     openCartDrawer();
