@@ -25,14 +25,7 @@ export function openVariantModal(product, initial = {}) {
   }
 
   const selectedVariants = {...(initial.selections || {})};
-  // Default select the first option for each variant
-  if (product.variants) {
-    Object.entries(product.variants).forEach(([name, values]) => {
-      if (values && values.length > 0) {
-        if (values.length === 1) selectedVariants[name] = values[0];
-      }
-    });
-  }
+  // No automatic selection: every defined option must be explicitly chosen.
 
   let quantity = Math.min(10, Math.max(1, Math.trunc(Number(initial.quantity)||1)));
   const safeName = escapeHtml(product.name);
@@ -67,13 +60,14 @@ export function openVariantModal(product, initial = {}) {
         ${
           product.variants
             ? Object.entries(product.variants)
+                .filter(([, values]) => Array.isArray(values) && values.length > 0)
                 .map(([variantName, values], idx) => `
                   <div class="variant-group">
                     <div class="variant-group-label">${escapeHtml(variantName)} : <span data-variant-idx="${idx}" style="color: var(--color-ink);">${escapeHtml(selectedVariants[variantName] || "À choisir")}</span></div>
                     <div class="variant-chips-container" data-variant-name="${escapeHtml(variantName)}" data-variant-idx="${idx}">
                       ${values
                         .map((val) => `
-                          <button type="button" class="variant-chip ${selectedVariants[variantName] === val ? "is-selected" : ""}" data-val="${escapeHtml(val)}">
+                          <button type="button" class="variant-chip ${String(selectedVariants[variantName] ?? "") === String(val) ? "is-selected" : ""}" aria-pressed="${String(selectedVariants[variantName] ?? "") === String(val)}" data-val="${escapeHtml(val)}">
                             ${escapeHtml(val)}
                           </button>
                         `)
@@ -96,6 +90,7 @@ export function openVariantModal(product, initial = {}) {
       </div>
 
       <div class="modal-footer">
+        <p id="modal-variant-hint" class="required-variant-hint" aria-live="polite"></p>
         <button type="button" class="btn btn-primary btn-full" id="modal-add-btn">
           ${product.preOrder ? "Pré-commander" : "Ajouter au panier"}
         </button>
@@ -120,16 +115,28 @@ export function openVariantModal(product, initial = {}) {
     if (e.target === modalOverlay) closeModal();
   };
 
+  const addButton = modalOverlay.querySelector("#modal-add-btn");
+  const hint = modalOverlay.querySelector("#modal-variant-hint");
+  const syncRequiredOptions = () => {
+    const missing = Object.entries(product.variants || {}).filter(([name, values]) => Array.isArray(values) && values.length > 0 && !values.some(v => String(v) === String(selectedVariants[name])));
+    addButton.disabled = missing.length > 0;
+    hint.textContent = missing.length ? "Choisissez : " + missing.map(([name]) => name).join(" · ") : "";
+    hint.hidden = !missing.length;
+  };
+  syncRequiredOptions();
+
   // Variant chip selections
   modalOverlay.querySelectorAll(".variant-chips-container").forEach((container) => {
     const variantName = container.dataset.variantName;
     const variantIdx = container.dataset.variantIdx;
     container.querySelectorAll(".variant-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        container.querySelectorAll(".variant-chip").forEach((c) => c.classList.remove("is-selected"));
+        container.querySelectorAll(".variant-chip").forEach((c) => { c.classList.remove("is-selected"); c.setAttribute("aria-pressed","false"); });
         chip.classList.add("is-selected");
+        chip.setAttribute("aria-pressed","true");
         const val = chip.dataset.val;
         selectedVariants[variantName] = val;
+        syncRequiredOptions();
 
         const labelEl = modalOverlay.querySelector(`span[data-variant-idx="${variantIdx}"]`);
         if (labelEl) labelEl.textContent = val;
@@ -159,7 +166,7 @@ export function openVariantModal(product, initial = {}) {
 
   // Add to cart button
   modalOverlay.querySelector("#modal-add-btn")?.addEventListener("click", () => {
-    const missing=Object.entries(product.variants||{}).find(([name,values])=>Array.isArray(values)&&values.length>0&&!selectedVariants[name]);
+    const missing=Object.entries(product.variants||{}).find(([name,values])=>Array.isArray(values)&&values.length>0&&!values.some(v => String(v) === String(selectedVariants[name])));
     if(missing){showToast("Sélectionnez une option : "+missing[0]);[...modalOverlay.querySelectorAll(".variant-chips-container")].find(g=>g.dataset.variantName===missing[0])?.querySelector("button")?.focus();return;}
     if(!cartState.addToCart(product, selectedVariants, quantity)){showToast("Impossible d’ajouter cette pièce. Vérifiez les options.");return;}
     closeModal();
