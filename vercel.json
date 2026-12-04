@@ -3,15 +3,42 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api?__route=$1" },
-    { "source": "/api", "destination": "/api/index" },
-    { "source": "/admin", "destination": "/admin/index.html" },
-    { "source": "/admin/login", "destination": "/admin/login.html" },
-    { "source": "/admin/products", "destination": "/admin/products/index.html" },
-    { "source": "/admin/products/new", "destination": "/admin/products/new.html" },
-    { "source": "/admin/products/edit", "destination": "/admin/products/edit.html" },
-    { "source": "/admin/categories", "destination": "/admin/categories/index.html" },
-    { "source": "/admin/settings", "destination": "/admin/settings/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api?__route=$1"
+    },
+    {
+      "source": "/api",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/login",
+      "destination": "/admin/login.html"
+    },
+    {
+      "source": "/admin/products",
+      "destination": "/admin/products/index.html"
+    },
+    {
+      "source": "/admin/products/new",
+      "destination": "/admin/products/new.html"
+    },
+    {
+      "source": "/admin/products/edit",
+      "destination": "/admin/products/edit.html"
+    },
+    {
+      "source": "/admin/categories",
+      "destination": "/admin/categories/index.html"
+    },
+    {
+      "source": "/admin/settings",
+      "destination": "/admin/settings/index.html"
+    }
   ],
   "headers": [
     {
@@ -88,5 +115,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build"
 }
